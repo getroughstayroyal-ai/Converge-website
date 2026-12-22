@@ -1,0 +1,6 @@
+{
+  "name": "Converge",
+  "description": "Converge unifies social media management, e-commerce growth, and AI Commercial Studio production inside one neon infinity platform at convergesocial26.com.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
