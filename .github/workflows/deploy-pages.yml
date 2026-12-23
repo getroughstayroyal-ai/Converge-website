@@ -1,21 +1,50 @@
---- a/package.json
-+++ b/package.json
-@@ -3,6 +3,9 @@
-   "private": true,
-   "version": "0.0.0",
-   "type": "module",
-+  "engines": {
-+    "node": ">=22.12.0"
-+  },
-   "scripts": {
-     "dev": "tsx server.ts",
-     "build": "vite build",
-@@ -26,7 +29,7 @@
-     "@types/react": "^19.3.0",
-     "@types/react-dom": "^19.3.0",
-     "autoprefixer": "^10.4.21",
--    "esbuild": "^0.25.0",
-+    "esbuild": "^0.28.0",
-     "tailwindcss": "^4.3.3",
-     "tsx": "^4.21.0",
-     "typescript": "^7.0.2",
+name: Deploy static content to Pages
+
+on:
+  push:
+    branches: ["main", "fix-github-pages-22"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+      - name: Install dependencies
+        run: npm install
+      - name: Build
+        run: npm run build
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: './dist'
+
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+ 
