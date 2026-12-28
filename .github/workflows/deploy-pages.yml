@@ -1,4 +1,4 @@
-name: Deploy static content to Pages
+name: Deploy Converge Website to GitHub Pages
 
 on:
   push:
@@ -11,7 +11,7 @@ permissions:
   id-token: write
 
 concurrency:
-  group: "pages"
+  group: pages
   cancel-in-progress: false
 
 jobs:
@@ -26,7 +26,20 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --legacy-peer-deps
+      - name: Resolve base path
+        id: basepath
+        env:
+          CUSTOM_DOMAIN: ${{ vars.PAGES_CUSTOM_DOMAIN }}
+        run: |
+          if [ -f public/CNAME ] || [ -n "$CUSTOM_DOMAIN" ]; then
+            echo "value=/" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=/${{ github.event.repository.name }}/" >> "$GITHUB_OUTPUT"
+          fi
       - name: Build
+        env:
+          VITE_BASE_PATH: ${{ steps.basepath.outputs.value }}
+          VITE_CONVERGE_APP_URL: ${{ vars.VITE_CONVERGE_APP_URL }}
         run: npm run build
       - name: Setup Pages
         uses: actions/configure-pages@v5
@@ -36,6 +49,7 @@ jobs:
           path: './dist'
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -45,5 +59,3 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
-
- 
