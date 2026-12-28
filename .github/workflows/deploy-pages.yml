@@ -2,8 +2,7 @@ name: Deploy Converge Website to GitHub Pages
 
 on:
   push:
-    branches:
-      - main
+    branches: ["main", "fix-github-pages-22"]
   workflow_dispatch:
 
 permissions:
@@ -13,44 +12,44 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
-
-      - name: Setup Node.js
+      - name: Set up Node
         uses: actions/setup-node@v4
         with:
-          node-version: 20
-
+          node-version: 22
       - name: Install dependencies
-        run: npm install
-
-      - name: Resolve base path (root when custom domain is configured, repo subpath otherwise)
+        run: npm install --legacy-peer-deps
+      - name: Resolve base path
         id: basepath
+        env:
+          CUSTOM_DOMAIN: ${{ vars.PAGES_CUSTOM_DOMAIN }}
         run: |
-          if [ -f public/CNAME ] || [ -n "${{ vars.PAGES_CUSTOM_DOMAIN }}" ]; then
+          if [ -f public/CNAME ] || [ -n "$CUSTOM_DOMAIN" ]; then
             echo "value=/" >> "$GITHUB_OUTPUT"
           else
             echo "value=/${{ github.event.repository.name }}/" >> "$GITHUB_OUTPUT"
           fi
-
-      - name: Build production bundle
+      - name: Build
         env:
           VITE_BASE_PATH: ${{ steps.basepath.outputs.value }}
           VITE_CONVERGE_APP_URL: ${{ vars.VITE_CONVERGE_APP_URL }}
         run: npm run build
-
-      - name: Upload GitHub Pages artifact
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+      - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: './dist'
 
   deploy:
+    if: github.ref == 'refs/heads/main'
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
